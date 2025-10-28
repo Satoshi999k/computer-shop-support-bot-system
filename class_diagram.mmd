@@ -1,0 +1,122 @@
+classDiagram
+%% --- Data Model ---
+class SupportRequest {
+  +String id
+  +String user
+  +String category
+  +String text
+  +int priority
+  +boolean handled
+  +String assignment
+  +String result
+  +summary()
+}
+
+%% --- Handlers (Chain of Responsibility) ---
+class SupportHandler {
+  -SupportHandler next
+  -EventManager events
+  +SupportHandler setNext(SupportHandler)
+  +void handle(SupportRequest)
+  #boolean check(SupportRequest)
+  #void act(SupportRequest)
+}
+
+class SpamFilterHandler {
+  +List~String~ blacklist
+  +boolean check(SupportRequest)
+  +void act(SupportRequest)
+}
+
+class PriorityHandler {
+  +int defaultPriority = 3
+  +boolean check(SupportRequest)
+  +void act(SupportRequest)
+}
+
+class TriageHandler {
+  +RoutingStrategy routingStrategy
+  +List~String~ agents
+  +boolean check(SupportRequest)
+  +void act(SupportRequest)
+  +void setRoutingStrategy(RoutingStrategy)
+}
+
+class AssignmentHandler {
+  +boolean check(SupportRequest)
+  +void act(SupportRequest)
+}
+
+%% --- Strategy Pattern ---
+class RoutingStrategy {
+  <<interface>>
+  +String assign(SupportRequest, List~String~ agents)
+  +String name()
+}
+
+class AutoResponseStrategy {
+  +String botName = "SupportBot"
+  +String assign(SupportRequest, List~String~ agents)
+  +String name()
+  +String generateResponse(String question)
+}
+
+class FAQBotStrategy {
+  +Map~String,String~ faqMap
+  +String assign(SupportRequest, List~String~ agents)
+  +String name()
+  +String lookupAnswer(String question)
+}
+
+class RoundRobinStrategy {
+  +int index = 0
+  +String assign(SupportRequest, List~String~ agents)
+  +String name()
+}
+
+class SkillBasedStrategy {
+  +Map~String,List~String~~ skillAgents
+  +String assign(SupportRequest, List~String~ agents)
+  +String name()
+  +String findAgentByCategory(String category)
+}
+
+%% --- Observer Pattern ---
+class EventManager {
+  -Map~String, List~EventObserver~~ observers
+  +void register(String event, EventObserver observer)
+  +void notify(String event, SupportRequest req, String result)
+}
+
+class EventObserver {
+  <<interface>>
+  +void onEvent(String event, SupportRequest req, String result)
+}
+
+class LoggerObserver {
+  +void onEvent(String event, SupportRequest req, String result)
+}
+
+class MetricsObserver {
+  -int totalEvents
+  +void onEvent(String event, SupportRequest req, String result)
+}
+
+%% --- Relationships ---
+SupportHandler <|-- SpamFilterHandler
+SupportHandler <|-- PriorityHandler
+SupportHandler <|-- TriageHandler
+SupportHandler <|-- AssignmentHandler
+
+TriageHandler --> RoutingStrategy : uses
+EventManager --> EventObserver : notifies
+SupportHandler --> EventManager : publishes
+SupportRequest <-- SupportHandler : processes
+
+RoutingStrategy <|.. AutoResponseStrategy
+RoutingStrategy <|.. FAQBotStrategy
+RoutingStrategy <|.. RoundRobinStrategy
+RoutingStrategy <|.. SkillBasedStrategy
+
+EventObserver <|.. LoggerObserver
+EventObserver <|.. MetricsObserver
