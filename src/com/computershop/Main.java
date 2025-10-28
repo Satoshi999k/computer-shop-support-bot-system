@@ -37,7 +37,7 @@ public class Main {
         while (true) {
             System.out.println("Choose support type or action:");
             System.out.println("1) Hardware  2) Software  3) Sales  4) Repair  5) Switch routing strategy  6) Exit");
-            System.out.print("> ");
+            System.out.print("Enter choice: ");
             String line = scanner.nextLine().trim();
             switch (line) {
                 case "1": case "2": case "3": case "4":
